@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<title>Intendente de Joaquín V. González</title>
+<meta name="claude:search" content="Juego de estrategia donde sos intendente de Joaquín V. González, Anta, Salta">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Karla:wght@400;700&display=swap">
+<style>
+/* CARTEL MUNICIPAL, CALLES, ETC*/
+:root{--bg:#e8eef0;--card:#fbfdfd;--fg:#16262e;--mute:#566a73;--line:#c5d3d8;--azul:#12607a;--sobre:#fff;--mal:#b3362b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1b21;--card:#172830;--fg:#e6eff2;--mute:#9db1ba;--line:#2c424c;--azul:#5cc0dc;--sobre:#0b1a21;--mal:#f08377;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1b21;--card:#172830;--fg:#e6eff2;--mute:#9db1ba;--line:#2c424c;--azul:#5cc0dc;--sobre:#0b1a21;--mal:#f08377;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 Karla,system-ui,sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px}
+main{max-width:920px;margin:auto;display:flex;flex-direction:column;gap:12px}
+h1,h2{font-family:"Alfa Slab One",Georgia,serif;font-weight:400;margin:0;text-wrap:balance}
+h1{font-size:clamp(1.35rem,4.5vw,2.1rem);color:var(--azul)}h2{font-size:1.15rem}
+p{margin:0}small,.mute{color:var(--mute)}
+header{display:flex;justify-content:space-between;gap:10px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+.stats b{display:block;font-size:1.3rem;font-variant-numeric:tabular-nums}
+.stats span{font-size:.78rem;color:var(--mute)}
+canvas{display:block;width:100%;height:auto;border-radius:6px}
+.areas{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.85rem}
+.areas .low{color:var(--mal);font-weight:700}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+button{font:inherit;text-align:left;background:var(--card);color:var(--fg);border:2px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer}
+button:hover:not(:disabled),button:focus-visible{border-color:var(--azul);outline:none}
+button:disabled{opacity:.5;cursor:default}
+button.main{background:var(--azul);color:var(--sobre);border-color:var(--azul);font-weight:700;text-align:center}
+button small{display:block}
+.who{font-weight:700;color:var(--mal)}
+#log{margin:0;padding-left:18px;font-size:.9rem}
+dialog{background:var(--card);color:var(--fg);border:2px solid var(--azul);border-radius:8px;width:min(680px,calc(100vw - 24px));max-height:92%;padding:14px}
+dialog::backdrop{background:rgba(5,15,20,.7)}
+dialog>div{display:flex;flex-direction:column;gap:8px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:640px){.cols{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<main>
+<header><div><h1>Intendente de Joaquín V. González</h1><p id="when" class="mute">Departamento de Anta, Salta</p></div><button id="mute"></button></header>
+<section class="panel" id="start"></section>
+<div id="game" hidden style="display:flex;flex-direction:column;gap:12px">
+<section class="stats" id="stats"></section>
+<canvas id="street" width="800" height="300" role="img" aria-label="Calle del pueblo"></canvas>
+<div class="areas" id="areas"></div>
+<div class="cols"><section class="panel" id="event"></section><section class="panel" id="works"></section></div>
+<section class="panel"><h2>El diario del pueblo</h2><ul id="log"></ul></section>
+<button id="restart">Empezar de nuevo</button>
+</div>
+<dialog id="dlg"><div id="dbody"></div></dialog>
+</main>
+<script>
+const AREAS={agua:"Agua y cloacas",calles:"Calles",salud:"Salud",segur:"Seguridad",educ:"Escuelas",trabajo:"Trabajo"};
+// nombre, costo, efectos, apoyo, posición en la calle, qué cambia
+const OBRAS=[
+["Operativo de vacunación",15,{salud:10},1,735,"Puesto sanitario y vecinos en la fila"],
+["Bacheo de barrios",25,{calles:18},2,300,"Desaparecen baches"],
+["Reparar bombas de agua",25,{agua:18},2,620,"Se secan los charcos"],
+["Escuela de oficios",30,{educ:12,trabajo:14},2,325,"Aula taller y jóvenes entrando"],
+["Luces LED y cámaras",35,{segur:24},3,385,"Calle iluminada y cámaras"],
+["Arreglar escuelas",35,{educ:24},3,85,"Escuela pintada, sin vidrios rotos"],
+["Salita 24 horas",40,{salud:28},4,220,"Salita abierta y con luz"],
+["Pavimento del acceso principal",50,{calles:28,trabajo:10},3,500,"Asfalto nuevo con líneas"],
+["Parque industrial",55,{trabajo:32},1,465,"Fábrica funcionando y locales abiertos"],
+["Red de cloacas",60,{agua:35,salud:8},4,150,"Obra terminada, sin aguas servidas"]];
+// quién, escena, texto, respuestas. ap=apoyo, $=presupuesto, cap=capital, tr=transparencia
+const EV=[
+["Frente Vecinal","frente","El bloque opositor traba el presupuesto en el Concejo.",[["Sumar sus propuestas al presupuesto",{$:-10,cap:2,ap:3}],["Denunciarlos en los medios",{ap:4,cap:-2}],["Audiencia pública con los vecinos",{ap:2,tr:6,$:-5}]]],
+["Alianza del Progreso","alianza","Dan una conferencia frente a la obra y denuncian sobreprecios.",[["Publicar todas las facturas",{tr:12,ap:3,$:-3}],["Ignorarlos",{ap:-7,tr:-5}],["Atacar su gestión anterior",{ap:2,cap:-1,tr:-3}]]],
+["Puntero Rulo Paredes","rulo","Pide 15 cargos para su gente. Si no, corta la avenida.",[["Darle los cargos",{$:-15,cap:2,tr:-15}],["Negarte y explicarlo en la radio",{tr:8,ap:-4,calles:-8}],["Abrir un concurso público de empleo",{$:-8,tr:10,trabajo:6,cap:-1}]]],
+["Puntera Doña Mirta","mirta","Ofrece llenar tu acto si le das el reparto de los bolsones.",[["Aceptar el trato",{ap:6,tr:-18,$:-10}],["Repartir con padrón público",{tr:12,cap:-2,ap:2}],["Rechazar y suspender el acto",{ap:-4,tr:6}]]],
+["Puntero El Colorado Sosa","sosa","La basura se acumula. Exige el contrato de recolección.",[["Darle el contrato sin licitación",{$:-20,tr:-15,cap:1}],["Licitar el servicio",{tr:10,ap:-3,salud:-6}],["Armar una cooperativa de recicladores",{$:-18,trabajo:10,ap:3}]]],
+["Temporal","lluvia","Una tormenta inunda tres barrios.",[["Emergencia: cuadrillas y colchones",{$:-20,ap:6}],["Pedir ayuda a la Provincia",{cap:-2,$:-5,agua:-8}],["Esperar a que baje el agua",{ap:-12,agua:-15,salud:-10}]]],
+["Gremio municipal","gremio","Piden paritaria y anuncian paro.",[["Dar el aumento completo",{$:-22,ap:3}],["Acordar en cuotas",{$:-10,cap:-1}],["No ceder",{ap:-6,salud:-8,calles:-6}]]],
+["Gobierno provincial","provincia","El gobernador ofrece fondos si apoyás a su candidato.",[["Aceptar",{$:35,ap:-5,cap:-1}],["Negociar solo una obra puntual",{$:15,cap:-1}],["Mantener la independencia",{ap:4,tr:4}]]]];
+const KEY="intendente-jvg";
+const $=id=>document.getElementById(id);
+const clamp=v=>Math.max(0,Math.min(100,v));
+const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let S=null,mudo=false,ac=null,pv=null;
+const leer=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const grabar=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+mudo=!!leer(KEY+"-mudo");
+
+/* Sonido: dos avisos generados, sin archivos */
+function sonar(bien){
+ if(mudo)return;
+ try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
+  (bien?[523,659,784]:[196,147]).forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*(bien?.1:.18);
+   o.type=bien?"triangle":"sawtooth";o.frequency.value=f;g.gain.setValueAtTime(bien?.18:.1,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);
+   o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.26);});
+ }catch(e){}
+}
+function pintarMute(){$("mute").textContent=mudo?"🔇 Sin sonido":"🔊 Sonido";}
+$("mute").onclick=()=>{mudo=!mudo;grabar(KEY+"-mudo",mudo);pintarMute();sonar(true);};
+
+/* Dibujo */
+function R(c,x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h);}
+function T(c,s,x,y,col="#16262e",size=12){c.fillStyle=col;c.font="bold "+size+"px Karla,sans-serif";c.textAlign="center";c.fillText(s,x,y);}
+function persona(c,x,y,col,t,animo){
+ const p=calm?0:Math.sin(t/140+x)*4;
+ c.strokeStyle="#26333a";c.lineWidth=3;c.beginPath();c.moveTo(x,y-10);c.lineTo(x-4+p,y);c.moveTo(x,y-10);c.lineTo(x+4-p,y);c.stroke();
+ R(c,x-5,y-23,10,14,col);
+ c.fillStyle="#d9a47a";c.beginPath();c.arc(x,y-30,7,0,7);c.fill();
+ R(c,x-3,y-32,2,2,"#222");R(c,x+2,y-32,2,2,"#222");
+ c.lineWidth=1.3;c.strokeStyle="#222";c.beginPath();
+ if(animo>=55)c.arc(x,y-29,3,.2,2.9);else if(animo<40)c.arc(x,y-25,3,3.5,5.9);else{c.moveTo(x-3,y-27);c.lineTo(x+3,y-27);}
+ c.stroke();
+}
+function cartel(c,x,y,txt){R(c,x-1,y,3,30,"#6b4a2b");c.font="bold 11px Karla,sans-serif";const w=c.measureText(txt).width+10;R(c,x-w/2,y-12,w,18,"#fff");T(c,txt,x,y+1,"#b3362b",11);}
+function globo(c,x,y,txt){c.font="bold 13px Karla,sans-serif";const w=c.measureText(txt).width+18,l=Math.max(4,Math.min(796-w,x-w/2));R(c,l,y,w,24,"#fff");c.fillStyle="#fff";c.beginPath();c.moveTo(x-6,y+24);c.lineTo(x+6,y+24);c.lineTo(x,y+34);c.fill();T(c,txt,l+w/2,y+17);}
+function protesta(c,x,t,carteles,col){
+ carteles.forEach((s,i)=>{const px=x+(i-(carteles.length-1)/2)*82,j=calm?0:Math.abs(Math.sin(t/180+i))*4;persona(c,px,266-j,col,t,20);cartel(c,px,208-j,s);});
+}
+function escena(c,st,t,ev,bloqueo){
+ const a=st.a,d=i=>st.hechas.includes(i);
+ const bien=(i,k)=>(d(i)&&a[k]>=25)||a[k]>=75;
+ const led=bien(4,"segur"),lluvia=ev==="lluvia";
+ R(c,0,0,800,190,lluvia?"#71808c":"#9fd3ea");
+ c.fillStyle="#7fa58a";c.beginPath();c.moveTo(0,150);for(let x=0;x<=800;x+=80)c.lineTo(x,120+(x/80%2)*28);c.lineTo(800,190);c.lineTo(0,190);c.fill();
+ // Escuela
+ const esc=bien(5,"educ");R(c,20,100,130,90,esc?"#f2d06b":"#a79e8c");R(c,14,88,142,14,esc?"#b3362b":"#6f675c");
+ for(let i=0;i<3;i++){const x=32+i*40;R(c,x,115,26,24,esc?"#cdeefb":"#4a4f52");if(!esc){c.strokeStyle="#ddd";c.lineWidth=1;c.beginPath();c.moveTo(x,115);c.lineTo(x+18,132);c.lineTo(x+26,122);c.stroke();}}
+ R(c,72,154,26,36,"#6b4a2b");T(c,"ESCUELA",85,151);R(c,10,60,3,130,"#555");if(esc){R(c,13,62,26,6,"#74acdf");R(c,13,68,26,6,"#fff");R(c,13,74,26,6,"#74acdf");}
+ // Salita
+ const sal=bien(6,"salud");R(c,170,115,100,75,sal?"#fff":"#9d9d96");R(c,210,121,20,6,sal?"#1f9d55":"#666");R(c,217,114,6,20,sal?"#1f9d55":"#666");
+ R(c,180,140,24,20,sal?"#ffe58a":"#444");R(c,236,140,24,20,sal?"#ffe58a":"#444");R(c,208,158,24,32,sal?"#4aa3c0":"#555");T(c,sal?"SALITA 24 H":"CERRADA",220,111);
+ // Escuela de oficios
+ if(d(3)){R(c,285,125,80,65,"#e08a3c");R(c,280,115,90,12,"#7a4a22");R(c,295,145,60,45,"#3b4a52");T(c,"OFICIOS",325,140,"#fff");persona(c,310,197,"#2f6fb0",t,70);persona(c,342,199,"#8a4fb0",t,70);}
+ else{R(c,285,182,80,8,"#a48a62");for(let i=0;i<6;i++)R(c,290+i*13,172+(i%2)*4,3,14,"#5d7a3a");T(c,"BALDÍO",325,166);}
+ // Fábrica y locales
+ const ind=bien(8,"trabajo");R(c,390,130,130,60,ind?"#b9674a":"#8d8a85");R(c,400,78,18,55,"#6f5a52");R(c,434,95,18,38,"#6f5a52");
+ for(let i=0;i<4;i++)R(c,398+i*30,150,18,16,ind?"#ffe58a":"#444");T(c,ind?"PARQUE INDUSTRIAL":"FÁBRICA PARADA",455,184,"#fff",11);
+ if(ind)for(let i=0;i<4;i++){const k=calm?i*14:(t/40+i*14)%56;c.fillStyle="rgba(240,240,240,.75)";c.beginPath();c.arc(409+k/3,72-k,6+k/8,0,7);c.fill();}
+ for(let i=0;i<2;i++){const x=545+i*75;R(c,x,128,68,62,["#c9b7e0","#b7e0c4"][i]);R(c,x+10,152,48,38,ind?"#ffe9a8":"#6c6c6c");R(c,x,136,68,10,ind?"#b3362b":"#777");T(c,ind?["ALMACÉN","PANADERÍA"][i]:"SE ALQUILA",x+34,132,"#16262e",10);}
+ // Bombas y vacunación
+ if(d(2)){R(c,752,148,36,42,"#2f6fb0");R(c,764,132,12,18,"#888");T(c,"AGUA",770,174,"#fff",10);}
+ if(d(0)){c.fillStyle="#fff";c.beginPath();c.moveTo(690,158);c.lineTo(720,132);c.lineTo(750,158);c.fill();R(c,694,158,3,32,"#777");R(c,743,158,3,32,"#777");R(c,716,142,8,3,"#b3362b");R(c,718.5,139.5,3,8,"#b3362b");T(c,"VACUNAS",720,169);for(let i=0;i<3;i++)persona(c,676+i*24,205,["#d1495b","#2f6fb0","#3c8d5a"][i],t,70);}
+ // Vereda y calle
+ const pav=d(7)&&a.calles>=25;
+ R(c,0,190,800,24,"#c9c2b4");R(c,0,214,800,86,pav?"#3a4046":"#8a7a66");
+ if(pav)for(let x=10;x<800;x+=60)R(c,x,254,32,5,"#f3e9b0");
+ if(d(1))for(const x of [130,285,430,610])R(c,x,238+(x%3)*9,34,16,"#4d4a47");
+ if(!pav){const n=Math.max(0,Math.round((75-a.calles)/5)-(d(1)?3:0));for(let i=0;i<n;i++){c.fillStyle="#46392c";c.beginPath();c.ellipse((i*137+60)%790,232+(i*31)%54,17,6,0,0,7);c.fill();}}
+ if(!d(2)&&a.agua<70||lluvia){const n=lluvia?9:Math.max(1,Math.round((70-a.agua)/9));for(let i=0;i<n;i++){c.fillStyle="rgba(80,140,175,.8)";c.beginPath();c.ellipse((i*223+110)%790,240+(i*19)%44,28,7,0,0,7);c.fill();}}
+ if(d(9)&&a.agua>=25){for(const x of [90,330,570]){c.fillStyle="#555";c.beginPath();c.ellipse(x,282,14,6,0,0,7);c.fill();}}
+ else{R(c,0,289,800,11,"#6d7a2e");for(let x=20;x<800;x+=90)T(c,"~",x+(calm?0:(t/90)%30),298,"#c9d67a",14);}
+ // Luces
+ for(let x=60;x<800;x+=160){R(c,x,135,4,72,"#444");R(c,x-6,131,16,6,led?"#ffe34d":"#555");if(led){c.fillStyle="rgba(255,227,77,.28)";c.beginPath();c.moveTo(x+2,137);c.lineTo(x-24,214);c.lineTo(x+28,214);c.fill();if(d(4)){R(c,x+4,145,12,7,"#222");R(c,x+14,147,3,3,"#f33");}}}
+ // Vecinos
+ const cols=["#d1495b","#2f6fb0","#3c8d5a","#8a4fb0","#d9822b","#22808a"];
+ cols.forEach((col,i)=>{const v=(i%2?-1:1)*(14+i*3),x=(((calm?0:t/1000*v)+i*141+40)%820+820)%820-10;persona(c,x,212+(i%3)*5,col,t,st.ap);});
+ // Actores del obstáculo
+ if(ev==="frente de izquierda"){protesta(c,420,t,["NO AL PRESUPUESTO","¡FRENO YA!","FRENTE VECINAL"],"#7b3fa0");}
+ if(ev==="la libertad avanza"){R(c,380,248,60,30,"#6b4a2b");persona(c,410,250,"#1d5c9e",t,20);for(const x of [350,472])persona(c,x,274,"#333",t,45);globo(c,410,180,"¡Hay sobreprecios!");}
+ if(ev==="rulo"){for(const x of [330,365,480,515]){c.strokeStyle="#161616";c.lineWidth=8;c.beginPath();c.arc(x,268,12,0,7);c.stroke();}R(c,330,240,185,6,"#e8b923");persona(c,422,262,"#7a2e2e",t,20);R(c,412,224,20,6,"#222");globo(c,422,185,"¡Cargos o corto la avenida!");}
+ if(ev==="chaco"){for(let i=0;i<5;i++)persona(c,330+i*44,268+(i%2)*10,"#d9822b",t,60);for(const x of [352,484]){c.fillStyle="#b3362b";c.beginPath();c.arc(x,256,12,0,7);c.fill();}globo(c,420,184,"Yo te lleno el acto…");}
+ if(ev==="sosa"){for(let i=0;i<14;i++){c.fillStyle=i%3?"#22272b":"#31503a";c.beginPath();c.arc(345+(i%7)*25,276-Math.floor(i/7)*17,14,0,7);c.fill();}persona(c,545,272,"#a8441f",t,20);globo(c,545,200,"El contrato es mío");}
+ if(ev==="gremio"){protesta(c,420,t,["PARITARIA","PARO","GREMIO"],"#2f7d4f");}
+ if(ev==="provincia"){R(c,370,240,110,28,"#20262b");R(c,392,222,62,20,"#20262b");R(c,398,226,22,14,"#9fd3ea");R(c,426,226,22,14,"#9fd3ea");for(const x of [392,458]){c.fillStyle="#000";c.beginPath();c.arc(x,268,11,0,7);c.fill();}globo(c,425,180,"Fondos a cambio de apoyo");}
+ if(bloqueo!=null){const x=Math.max(130,Math.min(670,OBRAS[bloqueo][4]));protesta(c,x,t,["¡SOBREPRECIOS!","NO PASA"],"#7b3fa0");}
+ if(lluvia){c.strokeStyle="rgba(220,235,255,.7)";c.lineWidth=1;for(let i=0;i<90;i++){const x=(i*97)%800,y=((i*53)+(calm?0:t/3))%300;c.beginPath();c.moveTo(x,y);c.lineTo(x-4,y+12);c.stroke();}}
+}
+function cuadro(t){
+ if(S&&!$("game").hidden){
+  escena($("street").getContext("2d"),S,t,!S.fin&&!S.resuelto?EV[S.deck[S.t-1]][1]:null,null);
+  if(pv!=null&&$("dlg").open){escena($("hoy").getContext("2d"),S,t,null,null);escena($("luego").getContext("2d"),futuro(pv),t,null,falta(OBRAS[pv][1])?pv:null);}
+ }
+ requestAnimationFrame(cuadro);
+}
+
+/* Reglas */
+const NOM={$:"$",ap:"apoyo",cap:"capital",tr:"transparencia",...AREAS};
+const desc=fx=>Object.entries(fx).map(([k,v])=>(v>0?"+":"")+v+" "+NOM[k]).join(", ");
+const falta=c=>c>=35?Math.max(0,6-S.bancas):0;
+const promedio=()=>Math.round(Object.values(S.a).reduce((x,y)=>x+y)/6);
+function mezcla(){const v=EV.map((_,i)=>i);for(let i=v.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[v[i],v[j]]=[v[j],v[i]];}return v;}
+function nuevo(){
+ const m=mezcla();
+ S={v:1,t:1,$:90,ap:50,cap:4,tr:60,bancas:4,a:{agua:35,calles:30,salud:40,segur:45,educ:45,trabajo:35},deck:m.concat(mezcla().filter(i=>!m.slice(-2).includes(i))).slice(0,12),resuelto:false,obras:0,hechas:[],espera:{},total:0,fin:false,log:["Asumiste la intendencia. El Concejo tiene 11 bancas y solo 4 son tuyas."]};
+ jugar();
+}
+function aplicar(st,fx){for(const[k,v]of Object.entries(fx)){
+ if(k in st.a)st.a[k]=clamp(st.a[k]+v);else if(k==="$")st.$+=v;else if(k==="cap")st.cap=Math.max(0,Math.min(10,st.cap+v));else st[k]=clamp(st[k]+v);}}
+function futuro(i){const f=JSON.parse(JSON.stringify(S));aplicar(f,OBRAS[i][2]);f.ap=clamp(f.ap+Math.ceil(OBRAS[i][3]/2));if(!f.hechas.includes(i))f.hechas.push(i);return f;}
+const puede=fx=>!(fx.cap<0&&S.cap<-fx.cap)&&!(fx.$<0&&S.$<-fx.$);
+function responder(i){
+ const e=EV[S.deck[S.t-1]];
+ if(i<0){aplicar(S,{ap:-8});S.log.unshift(`${e[0]}: no pudiste responder (-8 apoyo).`);sonar(false);}
+ else{const[txt,fx]=e[3][i];if(!puede(fx))return;aplicar(S,fx);S.log.unshift(`${e[0]}: elegiste "${txt}" (${desc(fx)}).`);sonar(!(fx.ap<0||fx.tr<0));}
+ S.resuelto=true;jugar();
+}
+function motivo(i){
+ const c=OBRAS[i][1];
+ if(!S.resuelto)return "Primero resolvé el obstáculo del turno.";
+ if((S.espera[i]||0)>S.t)return "Esta obra ya está en ejecución.";
+ if(S.obras>=2)return "Ya hiciste 2 obras en este turno.";
+ if(S.$<c)return `No alcanza la plata: faltan $${c-S.$} millones.`;
+ if(S.cap<falta(c))return `El Concejo la frena: faltan ${falta(c)} votos y tenés ${S.cap} de capital.`;
+ return "";
+}
+function ver(i){
+ pv=i;const[n,c,fx,ap,,cambio]=OBRAS[i],f=falta(c),m=motivo(i);
+ $("dbody").innerHTML=`<h2>${n}: $${c} M</h2><p>${cambio}. <small>${desc({...fx,ap:Math.ceil(ap/2)})}</small></p><p class="mute">Hoy</p><canvas id="hoy" width="800" height="300" role="img" aria-label="La calle hoy"></canvas><p class="mute">Con la obra</p><canvas id="luego" width="800" height="300" role="img" aria-label="La calle con la obra"></canvas>`+
+ (f?`<p class="who">La oposición protesta: te faltan ${f} votos en el Concejo. Destrabarla cuesta ${f} de capital político (tenés ${S.cap}).</p>`:c>=35?`<p>El Concejo la aprueba: tenés ${S.bancas} de 6 votos necesarios.</p>`:"")+
+ (m?`<p class="who">${m}</p>`:"")+`<div class="row"><button id="no">Cancelar</button><button class="main" id="si" ${m?"disabled":""}>Confirmar obra</button></div>`;
+ $("dlg").showModal();$("dlg").scrollTop=0;
+ $("no").onclick=()=>$("dlg").close();$("si").onclick=()=>construir(i);
+ if(m||f)sonar(false);
+}
+function construir(i){
+ if(motivo(i))return;
+ const[n,c,fx,ap]=OBRAS[i],f=falta(c);
+ S.$-=c;S.cap-=f;S.obras++;S.total++;S.espera[i]=S.t+3;aplicar(S,fx);aplicar(S,{ap:Math.ceil(ap/2)});if(!S.hechas.includes(i))S.hechas.push(i);
+ S.log.unshift(`Obra en marcha: ${n}${f?` (negociaste ${f} voto${f>1?"s":""})`:""}.`);
+ $("dlg").close();sonar(true);jugar();
+}
+function avanzar(){
+ const prom=promedio(),ingreso=36+Math.round(S.a.trabajo/8);let mal=false,logro=false;
+ S.$+=ingreso;S.cap=Math.min(10,S.cap+1+(S.ap>=60?1:0));
+ for(const k in S.a)S.a[k]=clamp(S.a[k]-4);
+ S.ap=clamp(S.ap+Math.round((prom-50)/5));
+ S.log.unshift(`Ingresaron $${ingreso} millones por tasas y coparticipación.`);
+ const flojas=Object.keys(S.a).filter(k=>S.a[k]<20);
+ if(flojas.length){S.ap=clamp(S.ap-3*flojas.length);S.log.unshift(`Reclamos por ${flojas.map(k=>AREAS[k].toLowerCase()).join(", ")}.`);mal=true;}
+ if(S.tr<30){S.ap=clamp(S.ap-8);S.log.unshift("Escándalo: un canal destapa arreglos con punteros.");mal=true;}
+ if(S.t===6){const antes=S.bancas;S.bancas=S.ap>=60?7:S.ap>=45?5:3;S.log.unshift(`Elecciones legislativas: ahora tenés ${S.bancas} de 11 bancas.`);S.bancas>antes?logro=true:mal=true;}
+ if(S.t===12||S.ap<15){S.fin=true;S.ap>=50?logro=true:mal=true;}
+ else{S.t++;S.resuelto=false;S.obras=0;if(!["lluvia","provincia"].includes(EV[S.deck[S.t-1]][1]))mal=true;}
+ sonar(!mal||(S.fin&&logro));jugar();scrollTo({top:0});
+}
+
+/* Pantallas */
+function jugar(){
+ grabar(KEY,S);
+ $("start").hidden=true;$("game").hidden=false;$("game").style.display="flex";
+ $("when").textContent=`Año ${Math.ceil(S.t/3)} de 4 · Turno ${S.t} de 12 · Meta: 50% de apoyo`;
+ $("stats").innerHTML=[["Presupuesto","$"+S.$+" M"],["Apoyo popular",S.ap+"%"],["Capital político",S.cap+"/10"],["Transparencia",S.tr+"%"],["Bancas propias",S.bancas+"/11"]].map(([n,v])=>`<div><span>${n}</span><b>${v}</b></div>`).join("");
+ $("areas").innerHTML=Object.entries(AREAS).map(([k,n])=>`<span class="${S.a[k]<30?"low":""}">${n} ${S.a[k]}/100</span>`).join("");
+ $("log").innerHTML=S.log.slice(0,8).map(l=>`<li>${l}</li>`).join("");
+ if(S.fin){
+  const[tit,msg]=S.ap<15?["Te destituyeron","El Concejo te sacó antes de terminar el mandato."]:S.ap<50?["Perdiste la elección","La oposición gobierna desde diciembre."]:S.tr<40?["Ganaste, pero a qué precio","Seguís en el cargo y los punteros te marcan la agenda."]:["Ganaste la reelección","El pueblo te da otros cuatro años."];
+  $("event").innerHTML=`<h2>${tit}</h2><p>${msg}</p><p>Resumen del mandato: ${S.total} obras, estado del pueblo ${promedio()}/100, apoyo ${S.ap}%, transparencia ${S.tr}%.</p><button class="main" id="again">Jugar de nuevo</button>`;
+  $("again").onclick=nuevo;$("works").hidden=true;return;
+ }
+ $("works").hidden=false;
+ const e=EV[S.deck[S.t-1]];
+ $("event").innerHTML=`<h2>1. El obstáculo</h2><p class="who">${e[0]}</p><p>${e[2]}</p>`+(S.resuelto?`<p class="mute">Decisión tomada. Elegí obras o terminá el turno.</p>`:e[3].map(([t,fx],i)=>`<button data-e="${i}" ${puede(fx)?"":"disabled"}>${t}<small>${desc(fx)}</small></button>`).join("")+(e[3].some(o=>puede(o[1]))?"":`<button data-e="-1">No hacer nada<small>-8 apoyo</small></button>`));
+ $("works").innerHTML=`<h2>2. Obras (hasta 2)</h2><small>Tocá una para ver cómo quedaría. Las de $35 M o más necesitan 6 votos.</small>`+OBRAS.map(([n,c],i)=>`<button data-o="${i}">${n}: $${c} M<small>${(S.espera[i]||0)>S.t?"En ejecución":S.$<c?"No alcanza la plata":falta(c)?"Faltan "+falta(c)+" votos":"Ver vista previa"}</small></button>`).join("")+`<button class="main" id="next" ${S.resuelto?"":"disabled"}>${S.t===12?"Ir a las elecciones":"Terminar turno"}</button>`;
+ document.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>responder(+b.dataset.e));
+ document.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>ver(+b.dataset.o));
+ $("next").onclick=avanzar;
+}
+function inicio(){
+ const g=leer(KEY),hay=g&&g.v===1&&!g.fin;
+ $("game").hidden=true;$("game").style.display="none";$("start").hidden=false;
+ $("start").innerHTML=`<h2>Te toca gobernar</h2><p>Tenés 12 turnos (4 años) para mejorar el pueblo. La oposición y los punteros van a intentar frenarte. Para ganar la reelección necesitás 50% de apoyo o más.</p><p class="mute">Es un juego de ficción. Los partidos, personajes y cifras son inventados y no representan a personas reales.</p>`+(hay?`<button class="main" id="seguir">Continuar partida (turno ${g.t} de 12)</button>`:"")+`<button class="${hay?"":"main"}" id="asumir">${hay?"Empezar de nuevo":"Asumir la intendencia"}</button>`;
+ if(hay)$("seguir").onclick=()=>{S=g;sonar(true);jugar();};
+ $("asumir").onclick=()=>{sonar(true);nuevo();};
+}
+let seguro=false;
+$("restart").onclick=()=>{const b=$("restart");if(!seguro){seguro=true;b.textContent="Tocá otra vez para borrar la partida";setTimeout(()=>{seguro=false;b.textContent="Empezar de nuevo";},3000);return;}seguro=false;b.textContent="Empezar de nuevo";nuevo();scrollTo({top:0});};
+pintarMute();inicio();requestAnimationFrame(cuadro);
+</script>
+</body>
+</html>
