@@ -91,7 +91,7 @@ const leer=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return nu
 const grabar=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 mudo=!!leer(KEY+"-mudo");
 
-/* Sonido: dos avisos generados, sin archivos */
+/* Sonido: dos avisos generados */
 function sonar(bien){
  if(mudo)return;
  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
@@ -242,6 +242,7 @@ function avanzar(){
 /* Pantallas */
 function jugar(){
  grabar(KEY,S);
+ $("caja").hidden=true;
  $("start").hidden=true;$("game").hidden=false;$("game").style.display="flex";
  $("when").textContent=`Año ${Math.ceil(S.t/3)} de 4 · Turno ${S.t} de 12 · Meta: 50% de apoyo`;
  $("stats").innerHTML=[["Presupuesto","$"+S.$+" M"],["Apoyo popular",S.ap+"%"],["Capital político",S.cap+"/10"],["Transparencia",S.tr+"%"],["Bancas propias",S.bancas+"/11"]].map(([n,v])=>`<div><span>${n}</span><b>${v}</b></div>`).join("");
@@ -269,6 +270,10 @@ function inicio(){
 }
 let seguro=false;
 $("restart").onclick=()=>{const b=$("restart");if(!seguro){seguro=true;b.textContent="Tocá otra vez para borrar la partida";setTimeout(()=>{seguro=false;b.textContent="Empezar de nuevo";},3000);return;}seguro=false;b.textContent="Empezar de nuevo";nuevo();scrollTo({top:0});};
+const titulo=()=>document.querySelector("h1").textContent="Intendente de "+($("lugar").value.trim()||"Joaquín V. González");
+$("lugar").value=leer(KEY+"-lugar")||"";
+$("lugar").oninput=()=>{grabar(KEY+"-lugar",$("lugar").value);titulo();};
+titulo();
 pintarMute();inicio();requestAnimationFrame(cuadro);
 </script>
 </body>
